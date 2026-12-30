@@ -353,26 +353,32 @@ export class Service extends ServiceConfig
   
   /**
    * Axios Rejected Response
-   * If 401, the JWT may be expired or invalid, so we try to refresh JWT once
+   * If 401, the JWT may be expired or invalid, so we refresh the JWT and retry the request once
    */
-  retry = false
   static rejectedResponseInterceptor = async (reject: AxiosError) => {
-    const serviceInstance = reject.config?.serviceInstance
-    if (serviceInstance?.refreshOnUnauthorized && reject.response) {
-      if (reject.response.status === 401 && !serviceInstance.retry) {
-        serviceInstance.retry = true
+    const config = reject.config
+    if (
+      reject.response?.status === 401 &&
+      config?.serviceInstance?.refreshOnUnauthorized &&
+      !config.retriedOnUnauthorized
+    ) {
+      // Another request may have refreshed the JWT while this one was pending
+      const jwt = Identity.getIdentity()?.jwt
+      const isRefreshed = jwt && config.headers['X-Authorization'] !== `Bearer ${jwt}`
+      if (!isRefreshed) {
         await Service.refreshPromise()
-        if (Identity.isLoggedIn()) {
-          if (reject.config) {
-            const retry = Service.getAxios()(reject.config);
-            serviceInstance.retry = false
-            return retry;
-          }
-        }
+      }
+      if (Identity.isLoggedIn()) {
+        return Service.getAxios()({...config, retriedOnUnauthorized: true})
       }
     }
     return Promise.reject(reject)
   }
+  
+  /**
+   * @deprecated Not used anymore, the retry is tracked per request with `config.retriedOnUnauthorized`
+   */
+  retry = false
   
   /**
    * Adding X-Authorization JWT header

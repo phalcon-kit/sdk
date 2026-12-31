@@ -18,6 +18,7 @@ only; you add the HTTP client and authentication.
 
 ## What is still here
 
-The code stays available to read and copy, including the axios client, the login
-calls and the token refresh in `src/core`. Its models describe an older database
-schema and do not match the current version of Core.
+The code stays available to read and copy, including the axios client and token
+refresh in `src/core/Service.ts` and the login calls in
+`src/services/AuthService.ts`. Its models describe an older database schema and
+do not match the current version of Core.
